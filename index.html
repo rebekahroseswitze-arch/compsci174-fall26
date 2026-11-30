@@ -165,6 +165,24 @@
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 1rem;
     }
+    .posts-column { min-width: 0; }
+    .wall-controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: .75rem;
+      margin-bottom: 1rem;
+      padding: .75rem 1rem;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(3px);
+    }
+    .wall-controls label { margin: 0; }
+    .wall-controls select { width: auto; min-width: 190px; }
+    @media (max-width: 480px) {
+      .wall-controls select { min-width: 0; flex: 1; }
+    }
     .post {
       background: var(--card);
       border-radius: var(--radius);
@@ -254,9 +272,22 @@
       <div id="status"></div>
     </form>
 
-    <section id="wall">
-      <p class="empty">Loading…</p>
-    </section>
+    <div class="posts-column">
+      <div class="wall-controls">
+        <label for="kind-filter">Show:</label>
+        <select id="kind-filter">
+          <option value="">All entries</option>
+          <option value="story">Stories</option>
+          <option value="song">Songs / videos</option>
+          <option value="image">Images</option>
+          <option value="data">Data websites</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <section id="wall">
+        <p class="empty">Loading…</p>
+      </section>
+    </div>
   </main>
 
   <!-- =====================================================================
@@ -278,6 +309,7 @@
     const SUPABASE_KEY = "sb_publishable_Tqgj-0TD68-Q5d5bZHWPzw_PNMooDjR";
 
     const wall = document.getElementById("wall");
+    const kindFilter = document.getElementById("kind-filter");
     const form = document.getElementById("post-form");
     const statusEl = document.getElementById("status");
     const bodyField = document.getElementById("body");
@@ -436,18 +468,28 @@
     }
 
     // Redraw the whole wall, newest first.
-    // TRY: sort by likes instead, or filter by kind.
+    // TRY: sort by likes instead.
     function drawWall() {
-      const sorted = [...posts.values()].sort(
-        (a, b) => new Date(b.created_at) - new Date(a.created_at)
-      );
+      const selectedKind = kindFilter.value;
+      const sorted = [...posts.values()]
+        .filter((post) => !selectedKind || post.kind === selectedKind)
+        .sort(
+          (a, b) => new Date(b.created_at) - new Date(a.created_at)
+        );
       wall.replaceChildren();
       if (sorted.length === 0) {
-        wall.innerHTML = '<p class="empty">No posts yet. Be the first!</p>';
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = selectedKind
+          ? `No ${kindFilter.options[kindFilter.selectedIndex].text.toLowerCase()} posted yet.`
+          : "No posts yet. Be the first!";
+        wall.append(empty);
         return;
       }
       for (const post of sorted) wall.append(renderPost(post));
     }
+
+    kindFilter.addEventListener("change", drawWall);
 
     // ---------- Talking to the database ----------
 
