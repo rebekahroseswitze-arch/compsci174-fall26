@@ -71,6 +71,10 @@
     }
     textarea { min-height: 110px; resize: vertical; }
 
+    #image-preview { margin-top: .5rem; }
+    #image-preview img { display: block; max-width: 100%; max-height: 220px; border-radius: 8px; }
+    #image-preview button { margin-top: .5rem; width: auto; }
+
     button {
       font: inherit;
       cursor: pointer;
@@ -167,8 +171,9 @@
       <label for="title">Title</label>
       <input id="title" maxlength="100" required />
 
-      <label for="body">Text (optional — an excerpt, a description…)</label>
+      <label for="body">Text (optional — an excerpt, a description…; you can also paste an image here)</label>
       <textarea id="body" maxlength="2000"></textarea>
+      <div id="image-preview" aria-live="polite"></div>
 
       <label for="link">Link (optional, must start with https://)</label>
       <input id="link" type="url" maxlength="500" placeholder="https://…" />
@@ -203,6 +208,9 @@
     const wall = document.getElementById("wall");
     const form = document.getElementById("post-form");
     const statusEl = document.getElementById("status");
+    const bodyField = document.getElementById("body");
+    const imagePreview = document.getElementById("image-preview");
+    let pastedImageDataUrl = null;
 
     if (SUPABASE_URL.startsWith("PASTE")) {
       wall.innerHTML = '<p class="empty">Not connected yet: paste the project URL and key into index.html.</p>';
@@ -230,6 +238,59 @@
       return /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(url);
     }
 
+    // Pasted images use the existing link column; only allow safe raster image data.
+    function safePastedImage(value) {
+      return /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(value || "")
+        ? value
+        : null;
+    }
+
+    function showPastedImage(dataUrl) {
+      pastedImageDataUrl = dataUrl;
+      const img = document.createElement("img");
+      img.src = dataUrl;
+      img.alt = "Preview of pasted image";
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.textContent = "Remove image";
+      removeButton.addEventListener("click", () => {
+        pastedImageDataUrl = null;
+        imagePreview.replaceChildren();
+      });
+      imagePreview.replaceChildren(img, removeButton);
+    }
+
+    bodyField.addEventListener("paste", (event) => {
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      const imageItem = [...items].find((item) => item.type.startsWith("image/"));
+      if (!imageItem) return;
+      const file = imageItem.getAsFile();
+      if (!file || !["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
+        statusEl.className = "error";
+        statusEl.textContent = "Please paste a PNG, JPEG, WebP, or GIF image.";
+        return;
+      }
+      event.preventDefault();
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = safePastedImage(reader.result);
+        if (!dataUrl) {
+          statusEl.className = "error";
+          statusEl.textContent = "Couldn't read that image. Try copying and pasting it again.";
+          return;
+        }
+        showPastedImage(dataUrl);
+        statusEl.className = "";
+        statusEl.textContent = "Image ready to post.";
+      };
+      reader.onerror = () => {
+        statusEl.className = "error";
+        statusEl.textContent = "Couldn't read that image. Try copying and pasting it again.";
+      };
+      reader.readAsDataURL(file);
+    });
+
     // Build ONE post card. Notice we use textContent, never innerHTML,
     // for anything a user typed. (Ask in class: why does that matter?)
     function renderPost(post) {
@@ -246,9 +307,10 @@
       card.append(title);
 
       const link = post.link ? safeLink(post.link) : null;
-      if (link && post.kind === "image" && looksLikeImage(link)) {
+      const pastedImage = safePastedImage(post.link);
+      if (pastedImage || (link && post.kind === "image" && looksLikeImage(link))) {
         const img = document.createElement("img");
-        img.src = link;
+        img.src = pastedImage || link;
         img.alt = post.title;
         img.loading = "lazy";
         card.append(img);
@@ -340,12 +402,19 @@
       statusEl.className = "";
       statusEl.textContent = "Posting…";
 
+      if (pastedImageDataUrl && document.getElementById("link").value.trim()) {
+        button.disabled = false;
+        statusEl.className = "error";
+        statusEl.textContent = "Remove the pasted image or clear the Link field; a post can include one image or link.";
+        return;
+      }
+
       const newPost = {
         author: document.getElementById("author").value.trim(),
         kind:   document.getElementById("kind").value,
         title:  document.getElementById("title").value.trim(),
         body:   document.getElementById("body").value.trim() || null,
-        link:   document.getElementById("link").value.trim() || null,
+        link:   pastedImageDataUrl || document.getElementById("link").value.trim() || null,
       };
 
       const { data, error } = await db.from("posts").insert(newPost).select().single();
@@ -361,6 +430,8 @@
       drawWall();
       // Keep the name, clear the rest.
       ["title", "body", "link"].forEach((f) => (document.getElementById(f).value = ""));
+      pastedImageDataUrl = null;
+      imagePreview.replaceChildren();
     });
 
     // ---------- Live updates ----------
