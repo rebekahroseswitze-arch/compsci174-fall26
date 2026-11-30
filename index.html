@@ -11,13 +11,33 @@
        ===================================================================== -->
   <style>
     :root {
-      --bg: #f6f3ee;          /* page background   */
-      --card: #ffffff;        /* post background   */
-      --ink: #1f1d1a;         /* main text color   */
-      --muted: #6f6a63;       /* secondary text    */
-      --accent: #c2410c;      /* buttons & links   */
-      --radius: 14px;         /* roundness of corners */
+      color-scheme: light;
+      --bg: #eef3fa;
+      --card: #ffffff;
+      --ink: #172b4d;
+      --muted: #52657f;
+      --accent: #012169;
+      --field-bg: #ffffff;
+      --field-border: #c4d1e2;
+      --tag-bg: #e1eaf5;
+      --shadow: 0 1px 3px rgba(1, 33, 105, .12);
+      --error: #b91c1c;
+      --radius: 14px;
       --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #07152c;
+      --card: #10264a;
+      --ink: #ffffff;
+      --muted: #c3d2e8;
+      --accent: #9fc3ff;
+      --field-bg: #091b36;
+      --field-border: #49658d;
+      --tag-bg: #1b3968;
+      --shadow: 0 2px 8px rgba(0, 0, 0, .28);
+      --error: #ffb4b4;
     }
 
     * { box-sizing: border-box; }
@@ -33,9 +53,19 @@
     header {
       padding: 2rem 1rem 1rem;
       text-align: center;
+      background: #012169;
+      color: #ffffff;
     }
     header h1 { margin: 0; font-size: 2.2rem; }
-    header p  { margin: .25rem 0 0; color: var(--muted); }
+    header p  { margin: .25rem 0 0; color: #dce8f7; }
+    .theme-toggle {
+      margin-top: .9rem;
+      padding: .45rem .9rem;
+      background: #ffffff;
+      color: #012169;
+      border: 2px solid #ffffff;
+    }
+    .theme-toggle:hover { background: #e8f0fb; }
 
     main {
       max-width: 1100px;
@@ -55,7 +85,7 @@
       background: var(--card);
       padding: 1.25rem;
       border-radius: var(--radius);
-      box-shadow: 0 1px 3px rgba(0,0,0,.08);
+      box-shadow: var(--shadow);
       position: sticky;
       top: 1rem;
     }
@@ -64,10 +94,11 @@
     input, select, textarea {
       width: 100%;
       padding: .55rem .65rem;
-      border: 1px solid #d6d0c7;
+      border: 1px solid var(--field-border);
       border-radius: 8px;
       font: inherit;
-      background: #fff;
+      background: var(--field-bg);
+      color: var(--ink);
     }
     textarea { min-height: 110px; resize: vertical; }
 
@@ -89,7 +120,7 @@
     form button { margin-top: 1rem; width: 100%; }
 
     #status { font-size: .85rem; color: var(--muted); min-height: 1.2em; margin-top: .5rem; }
-    #status.error { color: #b91c1c; }
+    #status.error { color: var(--error); }
 
     /* ---------- The wall of posts ---------- */
     #wall {
@@ -101,7 +132,7 @@
       background: var(--card);
       border-radius: var(--radius);
       padding: 1rem 1.1rem;
-      box-shadow: 0 1px 3px rgba(0,0,0,.08);
+      box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
       gap: .4rem;
@@ -114,7 +145,7 @@
       font-weight: 700;
       padding: .15rem .55rem;
       border-radius: 999px;
-      background: #f1ebe3;
+      background: var(--tag-bg);
       color: var(--muted);
     }
     .post h3 { margin: 0; font-size: 1.1rem; }
@@ -148,6 +179,7 @@
     <!-- TRY: make this your own title -->
     <h1>Rebekah's Class Showcase Wall</h1>
     <p>Stories, songs, images and data sites made this semester.</p>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Use dark mode</button>
   </header>
 
   <main>
@@ -210,7 +242,23 @@
     const statusEl = document.getElementById("status");
     const bodyField = document.getElementById("body");
     const imagePreview = document.getElementById("image-preview");
+    const themeToggle = document.getElementById("theme-toggle");
     let pastedImageDataUrl = null;
+
+    function updateThemeToggle() {
+      const isDark = document.documentElement.dataset.theme === "dark";
+      themeToggle.textContent = isDark ? "Use light mode" : "Use dark mode";
+      themeToggle.setAttribute("aria-pressed", String(isDark));
+    }
+
+    document.documentElement.dataset.theme = localStorage.getItem("showcase-theme") === "dark" ? "dark" : "light";
+    updateThemeToggle();
+    themeToggle.addEventListener("click", () => {
+      const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = nextTheme;
+      localStorage.setItem("showcase-theme", nextTheme);
+      updateThemeToggle();
+    });
 
     if (SUPABASE_URL.startsWith("PASTE")) {
       wall.innerHTML = '<p class="empty">Not connected yet: paste the project URL and key into index.html.</p>';
