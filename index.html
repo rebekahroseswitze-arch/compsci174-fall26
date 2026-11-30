@@ -16,16 +16,16 @@
     :root {
       color-scheme: light;
       --bg: #eef3fa;
-      --card: #ffffff;
+      --card: rgba(255, 255, 255, .86);
       --ink: #172b4d;
       --muted: #52657f;
       --accent: #012169;
-      --field-bg: #ffffff;
+      --field-bg: rgba(255, 255, 255, .84);
       --field-border: #c4d1e2;
       --tag-bg: #e1eaf5;
       --shadow: 0 1px 3px rgba(1, 33, 105, .12);
       --error: #b91c1c;
-      --page-overlay: rgba(238, 243, 250, .78);
+      --page-overlay: rgba(238, 243, 250, .60);
       --radius: 14px;
       --font: system-ui, -apple-system, "Segoe UI", sans-serif;
     }
@@ -33,16 +33,16 @@
     :root[data-theme="dark"] {
       color-scheme: dark;
       --bg: #07152c;
-      --card: #10264a;
+      --card: rgba(16, 38, 74, .88);
       --ink: #ffffff;
       --muted: #c3d2e8;
       --accent: #9fc3ff;
-      --field-bg: #091b36;
+      --field-bg: rgba(9, 27, 54, .84);
       --field-border: #49658d;
       --tag-bg: #1b3968;
       --shadow: 0 2px 8px rgba(0, 0, 0, .28);
       --error: #ffb4b4;
-      --page-overlay: rgba(7, 21, 44, .82);
+      --page-overlay: rgba(7, 21, 44, .70);
     }
 
     * { box-sizing: border-box; }
@@ -122,6 +122,7 @@
       padding: 1.25rem;
       border-radius: var(--radius);
       box-shadow: var(--shadow);
+      backdrop-filter: blur(3px);
       position: sticky;
       top: 1rem;
     }
@@ -169,6 +170,7 @@
       border-radius: var(--radius);
       padding: 1rem 1.1rem;
       box-shadow: var(--shadow);
+      backdrop-filter: blur(3px);
       display: flex;
       flex-direction: column;
       gap: .4rem;
